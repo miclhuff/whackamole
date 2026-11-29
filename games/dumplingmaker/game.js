@@ -3,30 +3,8 @@
 
   const REWARD = 5;
   const SAVE_KEY = "dumplingmaker.progress.v1";
-  const catalog = {
-    color: [
-      { id: "strawberry", name: "Strawberry", colors: ["#ffaacb", "#ffe2ed", "#ec79aa", "#a74870"] },
-      { id: "buttercream", name: "Buttercream", colors: ["#ffe091", "#fff4c7", "#efb958", "#a87534"] },
-      { id: "lavender", name: "Lavender", colors: ["#cfb2f6", "#f3e3ff", "#ac80e1", "#78539d"] },
-      { id: "mint", name: "Mint Chip", price: 10, colors: ["#a5eccb", "#e2fff0", "#6bc7a5", "#43896e"] },
-      { id: "blueberry", name: "Blueberry", price: 15, colors: ["#a9ccff", "#e7f4ff", "#78a1e7", "#5474aa"] },
-      { id: "peach", name: "Peach Fizz", price: 20, colors: ["#ffbd9e", "#ffe5ce", "#f38c75", "#ab6054"] }
-    ],
-    finish: [
-      { id: "smooth", name: "Smooth", sample: "#f9dbef" },
-      { id: "sugar", name: "Sugar Dust", price: 10, sample: "#d396ce" },
-      { id: "glitter", name: "Glitter", price: 20, sample: "#bf91db" },
-      { id: "swirl", name: "Rainbow Swirl", price: 30, sample: "#b88dd9" }
-    ],
-    charm: [
-      { id: "plain", name: "No Charm", sample: "#faf0f6", icon: "–" },
-      { id: "star", name: "Star", price: 10, icon: "⭐" },
-      { id: "bow", name: "Bow", price: 15, icon: "🎀" },
-      { id: "berry", name: "Berry", price: 20, icon: "🍓" },
-      { id: "butterfly", name: "Butterfly", price: 25, icon: "🦋" },
-      { id: "crown", name: "Crown", price: 35, icon: "👑" }
-    ]
-  };
+  const catalog = SQUISHY_CATALOG;
+  const PAGE_SIZE = 12;
 
   // Common early sight words. Homophones are excluded from the same answer set.
   const sightWords = [
@@ -39,12 +17,17 @@
   ];
   const homophones = [["to", "too", "two"], ["for", "four"]];
   const get = id => document.getElementById(id);
-  const defaults = { color: "strawberry", finish: "smooth", charm: "plain" };
+  const defaults = { shape: "dumpling", color: "strawberry", finish: "smooth", charm: "plain" };
   const allItems = Object.values(catalog).flat();
 
   let progress = loadProgress();
-  let category = "color";
-  let practicing = false;
+  let category = "shape";
+  let page = 0;
+  let view = "shop";
+  let activeSpeech;
+  let musicEnabled;
+  let press;
+  let keyboardRelease;
   let question;
   let answered = false;
   let wordDeck = [];
@@ -82,17 +65,21 @@
     return !item.price || progress.owned.includes(item.id);
   }
 
+  function equippedItem(group) {
+    return catalog[group].find(item => item.id === progress.equipped[group]);
+  }
+
   function renderLook(animate = false) {
-    const color = catalog.color.find(item => item.id === progress.equipped.color);
-    const finish = catalog.finish.find(item => item.id === progress.equipped.finish);
-    const charm = catalog.charm.find(item => item.id === progress.equipped.charm);
+    const shape = equippedItem("shape");
+    const color = equippedItem("color");
+    const finish = equippedItem("finish");
+    const charm = equippedItem("charm");
     const figure = get("figurine");
-    for (const [index, property] of ["--dough", "--shine", "--shade", "--edge"].entries()) {
-      figure.style.setProperty(property, color.colors[index]);
-    }
-    get("texture").dataset.finish = finish.id;
+    drawSquishy(get("squishy-canvas"), shape, color, finish);
+    figure.dataset.material = finish.material;
+    figure.style.setProperty("--recovery", `${finish.recovery}ms`);
     get("charm").textContent = charm.id === "plain" ? "" : charm.icon;
-    get("look").textContent = [color.name, finish.name, charm.id === "plain" ? "" : charm.name]
+    get("look").textContent = [shape.name, color.name, finish.name, charm.id === "plain" ? "" : charm.name]
       .filter(Boolean).join(" · ");
     if (animate) {
       figure.classList.remove("pop");
@@ -107,7 +94,9 @@
   }
 
   function renderShop() {
-    const buttons = catalog[category].map(item => {
+    const entries = catalog[category];
+    const pageCount = Math.ceil(entries.length / PAGE_SIZE);
+    const buttons = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(item => {
       const equipped = item.id === progress.equipped[category];
       const button = document.createElement("button");
       button.className = equipped ? "item equipped" : "item";
@@ -118,6 +107,13 @@
       swatch.className = "swatch";
       swatch.setAttribute("aria-hidden", "true");
       swatch.style.setProperty("--sample", item.sample || "#fff0f5");
+      if (item.outline) {
+        const thumbnail = document.createElement("canvas");
+        thumbnail.width = 80;
+        thumbnail.height = 64;
+        drawSquishy(thumbnail, item, equippedItem("color"));
+        swatch.append(thumbnail);
+      }
       if (item.colors) {
         const [color, shine, shade] = item.colors;
         swatch.style.backgroundImage = `linear-gradient(145deg, ${shine}, ${color}, ${shade})`;
@@ -134,6 +130,10 @@
       return button;
     });
     get("items").replaceChildren(...buttons);
+    get("shop-pages").hidden = pageCount < 2;
+    get("previous-page").disabled = page === 0;
+    get("next-page").disabled = page + 1 === pageCount;
+    get("page-label").textContent = `${page + 1} of ${pageCount}`;
   }
 
   function useItem(item, confirmed = false) {
@@ -164,15 +164,14 @@
     renderShop();
     get("items").querySelector(`[data-item="${item.id}"]`).focus({ preventScroll: true });
     notice.textContent = purchased ? `You bought ${item.name}!`
-      : item.id === "plain" ? "Charm removed." : `${item.name} is on your dumpling!`;
+      : item.id === "plain" ? "Charm removed." : `${item.name} is on your squishy!`;
   }
 
   function hearPurchase() {
     if (!pendingPurchase) return;
     const speech = makeSpeech(get("purchase-message").textContent);
     if (!speech) return;
-    cancelSpeech();
-    window.speechSynthesis.speak(speech);
+    playSpeech(speech);
   }
 
   function finishPurchase(confirmed) {
@@ -223,7 +222,23 @@
   }
 
   function cancelSpeech() {
+    activeSpeech = undefined;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    squishyAudio.duck(false);
+  }
+
+  function playSpeech(speech) {
+    cancelSpeech();
+    activeSpeech = speech;
+    squishyAudio.duck(true);
+    const finish = () => {
+      if (activeSpeech !== speech) return;
+      activeSpeech = undefined;
+      squishyAudio.duck(false);
+    };
+    speech.addEventListener("end", finish);
+    speech.addEventListener("error", finish);
+    window.speechSynthesis.speak(speech);
   }
 
   function makeSpeech(text) {
@@ -255,18 +270,17 @@
       audioUnavailable();
       return;
     }
-    cancelSpeech();
     speech.onstart = () => {
-      if (practicing && question === current && type === "word" && !answered && !get("next").hidden) {
+      if (view === "practice" && question === current && type === "word" && !answered && !get("next").hidden) {
         get("next").hidden = true;
         get("practice-notice").textContent = `${REWARD} coins for a right answer.`;
       }
     };
     speech.onerror = event => {
-      if (practicing && question === current
+      if (view === "practice" && question === current
         && !answered && event.error !== "interrupted" && event.error !== "canceled") audioUnavailable();
     };
-    window.speechSynthesis.speak(speech);
+    playSpeech(speech);
   }
 
   function startQuestion() {
@@ -339,6 +353,7 @@
     const button = event.target.closest("[data-category]");
     if (!button || category === button.dataset.category) return;
     category = button.dataset.category;
+    page = 0;
     for (const tab of get("categories").children) {
       tab.setAttribute("aria-pressed", tab === button);
     }
@@ -359,21 +374,104 @@
     finishPurchase(false);
   });
 
-  get("toggle-practice").addEventListener("click", () => {
-    practicing = !practicing;
-    get("shop").hidden = practicing;
+  function goToPage(offset) {
+    page += offset;
+    renderShop();
+    const control = get(offset > 0 ? "next-page" : "previous-page");
+    if (control.disabled) get("items").firstElementChild.focus({ preventScroll: true });
+  }
+
+  get("previous-page").addEventListener("click", () => goToPage(-1));
+  get("next-page").addEventListener("click", () => goToPage(1));
+
+  function setView(next) {
+    cancelSpeech();
+    releaseSquishy(false);
+    view = next;
+    const playing = view === "play";
+    const practicing = view === "practice";
+    get("shop").hidden = view !== "shop";
     get("practice").hidden = !practicing;
+    get("play-tip").hidden = !playing;
+    get("figurine").disabled = !playing;
     get("workspace").classList.toggle("practicing", practicing);
+    get("workspace").classList.toggle("play-view", playing);
     get("toggle-practice").textContent = practicing ? "Back to shop" : "Earn coins ✦";
+    get("toggle-play").textContent = playing ? "Back to making" : "Play with squishy";
     if (practicing) {
       if (!question) startQuestion();
       get("practice-title").focus({ preventScroll: true });
       hearQuestion();
+    } else if (playing) {
+      if (musicEnabled === undefined) setMusic(true);
+      get("figurine").focus({ preventScroll: true });
     } else {
-      cancelSpeech();
       get("shop-notice").textContent = "Tap a decoration to use it or buy it.";
       renderShop();
     }
+  }
+
+  function setMusic(enabled) {
+    musicEnabled = enabled;
+    get("music").setAttribute("aria-pressed", enabled);
+    squishyAudio.music(enabled);
+  }
+
+  get("toggle-practice").addEventListener("click", () => setView(view === "practice" ? "shop" : "practice"));
+  get("toggle-play").addEventListener("click", () => setView(view === "play" ? "shop" : "play"));
+  get("music").addEventListener("click", () => setMusic(!musicEnabled));
+
+  const toy = get("figurine");
+
+  function compressSquishy(extra = 0) {
+    const amount = Math.min(.64, press.texture.squeeze + extra);
+    toy.style.setProperty("--compression", 1 - amount);
+    toy.style.setProperty("--stretch", 1 + amount * .57);
+  }
+
+  function squeezeSquishy(pointerId, x, y) {
+    if (view !== "play" || press) return;
+    const texture = equippedItem("finish");
+    press = { pointerId, texture };
+    toy.dataset.pressed = "";
+    toy.style.setProperty("--press-x", `${Math.max(24, Math.min(76, x * 100))}%`);
+    toy.style.setProperty("--press-y", `${Math.max(65, Math.min(93, y * 100))}%`);
+    compressSquishy();
+    squishyAudio.squeeze(texture.material);
+  }
+
+  function releaseSquishy(sound = true) {
+    if (!press) return;
+    const { texture } = press;
+    press = undefined;
+    window.clearTimeout(keyboardRelease);
+    delete toy.dataset.pressed;
+    toy.style.removeProperty("--compression");
+    toy.style.removeProperty("--stretch");
+    if (sound) squishyAudio.squeeze(texture.material, true);
+  }
+
+  toy.addEventListener("pointerdown", event => {
+    if (view !== "play" || press || event.button !== 0) return;
+    const bounds = toy.getBoundingClientRect();
+    toy.setPointerCapture(event.pointerId);
+    squeezeSquishy(event.pointerId, (event.clientX - bounds.left) / bounds.width,
+      (event.clientY - bounds.top) / bounds.height);
+    press.startY = event.clientY;
+  });
+  toy.addEventListener("pointermove", event => {
+    if (!press || press.pointerId !== event.pointerId) return;
+    compressSquishy(Math.min(.18, Math.abs(event.clientY - press.startY) / 220));
+  });
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    toy.addEventListener(name, event => {
+      if (press?.pointerId === event.pointerId) releaseSquishy(name === "pointerup");
+    });
+  }
+  toy.addEventListener("click", event => {
+    if (event.detail !== 0 || view !== "play" || press) return;
+    squeezeSquishy(undefined, .5, .8);
+    keyboardRelease = window.setTimeout(releaseSquishy, 220);
   });
 
   get("listen").addEventListener("click", hearQuestion);
@@ -393,9 +491,16 @@
     progress = loadProgress();
     renderBalance();
     renderLook();
-    if (!practicing) renderShop();
+    if (view === "shop") renderShop();
   });
-  window.addEventListener("pagehide", cancelSpeech);
+  window.addEventListener("pagehide", () => {
+    cancelSpeech();
+    releaseSquishy(false);
+    squishyAudio.music(false);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && musicEnabled) squishyAudio.music(true);
+  });
 
   renderBalance();
   renderLook();

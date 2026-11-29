@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff7ef">
-  <title>Dumpling Maker</title>
+  <title>Dumpling Maker · Squishy Studio</title>
   <link rel="manifest" href="../../manifest.webmanifest">
   <style>
     :root {
@@ -35,7 +35,7 @@
       display: flex;
       align-items: center;
     }
-    .header { justify-content: space-between; gap: 16px; }
+    .header { justify-content: space-between; gap: 8px; }
     .home, .bank {
       gap: 8px;
       padding: 9px 15px;
@@ -142,97 +142,77 @@
     .spark.four { left: 20%; bottom: 29%; font-size: 16px; color: #b071cd; }
     .figurine {
       position: relative;
-      width: min(82%, 360px, 44vh);
-      aspect-ratio: 1.42;
-      margin-top: 18px;
-      container-type: inline-size;
-      --dough: #ffaacb;
-      --shine: #ffe2ed;
-      --shade: #ec79aa;
-      --edge: #a74870;
+      display: grid;
+      place-items: center;
+      width: min(76%, 330px);
+      padding: 0;
+      margin: 0 0 4%;
+      border: 0;
+      background: transparent;
+      cursor: default;
     }
     .plate {
       position: absolute;
-      bottom: 3%;
-      left: 0;
-      width: 100%;
-      height: 36%;
-      border-radius: 50%;
-      background: radial-gradient(ellipse, #f9e7f2 46%, #fff5e4 50%, #fffaf1 64%, #edc9d9 66%, #fff1df 71%);
-      border: 2px solid #b882ab;
-      box-shadow: 0 5px 0 #d6a6cf, 0 13px 17px #6c3a7755;
-    }
-    .dough {
-      position: absolute;
-      top: 13%;
-      left: 10%;
-      width: 80%;
-      height: 71%;
-      border-radius: 54% 54% 42% 42% / 74% 75% 35% 36%;
-      border: 2px solid var(--edge);
-      background: radial-gradient(ellipse at 32% 21%, var(--shine), transparent 46%),
-        linear-gradient(160deg, var(--shine), var(--dough) 47%, var(--shade));
-      box-shadow: inset 0 -10px 14px var(--shade), 0 7px 0 #63375035;
-    }
-    .pleat {
-      position: absolute;
       z-index: -1;
-      top: 6%;
-      left: 43%;
-      width: 14%;
-      height: 38%;
-      border-radius: 70% 25% 38% 43%;
-      border: 2px solid var(--edge);
-      background: linear-gradient(112deg, var(--shine), var(--dough) 55%, var(--shade));
-      transform-origin: 50% 83%;
-      transform: translateX(var(--shift)) rotate(var(--tilt));
-    }
-    .pleat:nth-child(2) { --shift: -104%; --tilt: -48deg; top: 11%; }
-    .pleat:nth-child(3) { --shift: -61%; --tilt: -31deg; }
-    .pleat:nth-child(4) { --shift: -18%; --tilt: -11deg; top: 3%; }
-    .pleat:nth-child(5) { --shift: 29%; --tilt: 16deg; top: 4%; }
-    .pleat:nth-child(6) { --shift: 70%; --tilt: 36deg; top: 8%; }
-    .figurine { isolation: isolate; }
-    .plate { z-index: -2; }
-    .texture, .swatch {
-      background-color: var(--sample, transparent);
-      background-image: var(--pattern, none);
-    }
-    .texture { position: absolute; inset: 2px; border-radius: inherit; opacity: .78; }
-    [data-finish="sugar"] {
-      --pattern: radial-gradient(circle at 3px 4px, #fffef1 0 1.2px, transparent 1.8px),
-        radial-gradient(circle at 10px 13px, #fffef199 0 1px, transparent 1.7px);
-      background-size: 17px 19px;
-    }
-    [data-finish="glitter"] {
-      --pattern: radial-gradient(circle at 5px 5px, #fff 0 1.9px, transparent 2.6px),
-        radial-gradient(circle at 15px 17px, #fff18c 0 2px, transparent 2.6px),
-        radial-gradient(circle at 25px 8px, #f8c7ff 0 1.7px, transparent 2.5px);
-      background-size: 30px 23px;
-    }
-    [data-finish="swirl"] {
-      --pattern: repeating-linear-gradient(136deg, transparent 0 10px, #fff3ec8c 10px 15px,
-        #fab3dc8c 15px 21px, #ffeaac9e 21px 27px, #cfb6ff90 27px 34px);
-    }
-    .eye, .cheek, .mouth, .gleam, .charm { position: absolute; }
-    .gleam {
-      width: 20%;
-      height: 14%;
-      left: 14%;
-      top: 17%;
-      transform: rotate(-27deg);
+      bottom: -2%;
+      left: -4%;
+      width: 108%;
+      height: 27%;
       border-radius: 50%;
-      background: linear-gradient(90deg, #ffffffa0, #ffffff14);
+      background: radial-gradient(ellipse, #f9e7f2 44%, #fff5e4 49%, #fffaf1 64%, #edc9d9 66%, #fff1df 71%);
+      border: 2px solid #b882ab;
+      box-shadow: 0 5px 0 #d6a6cf, 0 13px 17px #6c3a7744;
     }
-    .eye { width: 9%; aspect-ratio: .8; top: 42%; border-radius: 50%; background: #402637; }
-    .eye::after { content: ""; position: absolute; left: 23%; top: 12%; width: 39%; aspect-ratio: 1; background: white; border-radius: 50%; }
-    .eye.left { left: 29%; }
-    .eye.right { right: 29%; }
-    .cheek { top: 62%; width: 13%; height: 10%; border-radius: 50%; background: #f0709d80; }
-    .cheek.left { left: 18%; }
-    .cheek.right { right: 18%; }
-    .mouth { top: 57%; left: 45%; width: 10%; height: 10%; border: 2.5px solid #402637; border-top: 0; border-radius: 0 0 99px 99px; }
-    .charm { right: 14%; top: 13%; font-size: clamp(21px, 15cqw, 53px); line-height: 1; transform: rotate(12deg); filter: drop-shadow(0 2px 1px #7031544d); }
+    .squishy-art {
+      position: relative;
+      display: block;
+      width: 100%;
+      transform: scale(var(--stretch, 1), var(--compression, 1));
+      transform-origin: var(--press-x, 50%) var(--press-y, 90%);
+      transition: transform var(--recovery, 300ms) cubic-bezier(.17, .72, .36, 1);
+    }
+    .squishy-art canvas { display: block; width: 100%; height: auto; }
+    .figurine[data-pressed] .squishy-art { transition: transform 100ms ease-out; }
+    .figurine[data-material="jelly"] .squishy-art {
+      transition-timing-function: cubic-bezier(.25, 1.65, .45, .94);
+    }
+    .figurine[data-material="clay"] .squishy-art {
+      transition-timing-function: cubic-bezier(.31, .08, .32, 1);
+    }
+    .charm {
+      position: absolute;
+      right: 11%;
+      top: 19%;
+      font-size: clamp(20px, 5vw, 44px);
+      line-height: 1;
+      transform: rotate(13deg);
+      filter: drop-shadow(0 2px 2px #70315455);
+      pointer-events: none;
+    }
+    .stage-caption { text-wrap: pretty; }
+    .play-view .preview { grid-column: 1 / -1; }
+    .play-view .stage { aspect-ratio: auto; min-height: clamp(290px, 54vw, 500px); }
+    .play-view .figurine { width: min(70%, 395px); cursor: grab; touch-action: none; user-select: none; }
+    .play-view .figurine[data-pressed] { cursor: grabbing; }
+    .view-actions, .page-controls, .header-actions { display: flex; align-items: center; gap: 8px; }
+    .view-actions { flex-wrap: wrap; }
+    .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+    #music { min-height: 44px; padding: 6px 11px; white-space: nowrap; }
+    #music[aria-pressed="true"] { background: #f0e0fd; border-color: #bb96d7; }
+    .page-controls { justify-content: space-between; margin-top: 10px; }
+    .page-controls button:disabled { opacity: .5; cursor: default; }
+    .page-controls span { font-weight: 750; font-size: .86rem; text-align: center; }
+    .swatch canvas { width: 100%; height: auto; }
+    .swatch[data-finish="beads"], .swatch[data-finish="bubble"] {
+      background-image: radial-gradient(circle, #fff9 0 2px, #73426b55 3px, transparent 4px);
+      background-size: 11px 11px;
+    }
+    .swatch[data-finish="glitter"], .swatch[data-finish="sugar"], .swatch[data-finish="foam"], .swatch[data-finish="fuzzy"] {
+      background-image: radial-gradient(circle, #fff 0 1px, transparent 1.5px);
+      background-size: 6px 7px;
+    }
+    .swatch[data-finish="swirl"] { background-image: repeating-linear-gradient(135deg, #c4adff 0 5px, #fbd2ed 5px 10px, #ffe9a2 10px 15px); }
+    .swatch[data-finish="jelly"] { background-image: radial-gradient(circle at 34% 30%, #fff9, transparent 57%); }
     .stage-caption { margin: 13px 2px 1px; font-size: .94rem; font-weight: 700; color: var(--muted); }
     .tabs { gap: 6px; background: #f8eef7; padding: 5px; border-radius: 14px; }
     .tab {
@@ -342,42 +322,44 @@
   <main class="shell">
     <header class="header">
       <a class="home" href="../../" aria-label="Back to all games"><span aria-hidden="true">🏠</span> Games</a>
-      <div class="bank"><span class="coin" aria-hidden="true">★</span><span id="balance">0 coins</span></div>
+      <div class="header-actions">
+        <button class="soft" id="music" type="button" aria-pressed="false">♫ Music</button>
+        <div class="bank"><span class="coin" aria-hidden="true">★</span><span id="balance">0 coins</span></div>
+      </div>
     </header>
 
     <div class="intro">
       <div>
         <h1>Dumpling Maker</h1>
-        <p>Practice words and math to decorate your dumpling.</p>
+        <p>Earn coins with words and math. Make a squishy, then give it a squeeze.</p>
       </div>
-      <button class="primary" id="toggle-practice" type="button">Earn coins <span aria-hidden="true">✦</span></button>
+      <div class="view-actions">
+        <button class="soft" id="toggle-play" type="button">Play with squishy</button>
+        <button class="primary" id="toggle-practice" type="button">Earn coins <span aria-hidden="true">✦</span></button>
+      </div>
     </div>
 
     <div class="workspace" id="workspace">
       <section class="card preview" aria-labelledby="preview-title">
         <div class="card-head">
           <span class="heading-mark" aria-hidden="true">🥟</span>
-          <h2 id="preview-title">My dumpling</h2>
+          <h2 id="preview-title">My squishy</h2>
         </div>
         <div class="stage">
           <span class="spark one" aria-hidden="true">✦</span>
           <span class="spark two" aria-hidden="true">✧</span>
           <span class="spark three" aria-hidden="true">✦</span>
           <span class="spark four" aria-hidden="true">✧</span>
-          <div class="figurine" id="figurine" aria-hidden="true">
-            <div class="plate"></div>
-            <div class="pleat"></div><div class="pleat"></div><div class="pleat"></div><div class="pleat"></div><div class="pleat"></div>
-            <div class="dough">
-              <div class="texture" id="texture"></div>
-              <div class="gleam"></div>
-              <div class="eye left"></div><div class="eye right"></div>
-              <div class="cheek left"></div><div class="cheek right"></div>
-              <div class="mouth"></div>
-            </div>
-            <div class="charm" id="charm"></div>
-          </div>
+          <button class="figurine" id="figurine" type="button" aria-label="Squeeze your squishy" disabled>
+            <span class="plate" aria-hidden="true"></span>
+            <span class="squishy-art" aria-hidden="true">
+              <canvas id="squishy-canvas" width="480" height="384"></canvas>
+              <span class="charm" id="charm"></span>
+            </span>
+          </button>
         </div>
-        <p class="stage-caption" id="look">Strawberry · Smooth</p>
+        <p class="stage-caption" id="play-tip" hidden>Press and hold to squeeze. Let go to see it bounce back.</p>
+        <p class="stage-caption" id="look">Dumpling · Strawberry · Smooth Gel</p>
       </section>
 
       <section class="card shop" id="shop" aria-labelledby="shop-title">
@@ -386,11 +368,17 @@
           <h2 id="shop-title">Decor shop</h2>
         </div>
         <div class="tabs" id="categories" role="group" aria-label="Decorations">
-          <button class="tab" type="button" data-category="color" aria-pressed="true">Colors</button>
+          <button class="tab" type="button" data-category="shape" aria-pressed="true">Shapes</button>
+          <button class="tab" type="button" data-category="color" aria-pressed="false">Colors</button>
           <button class="tab" type="button" data-category="finish" aria-pressed="false">Textures</button>
           <button class="tab" type="button" data-category="charm" aria-pressed="false">Charms</button>
         </div>
         <div class="items" id="items"></div>
+        <div class="page-controls" id="shop-pages" hidden>
+          <button class="soft" id="previous-page" type="button">← Back</button>
+          <span id="page-label" role="status"></span>
+          <button class="soft" id="next-page" type="button">More →</button>
+        </div>
         <p class="notice" id="shop-notice" role="status">Tap a decoration to use it or buy it.</p>
       </section>
 
@@ -422,6 +410,9 @@
       <button class="primary" id="purchase-buy" type="button">Yes, buy it</button>
     </div>
   </dialog>
+  <script src="catalog.js"></script>
+  <script src="squishy-art.js"></script>
+  <script src="squishy-audio.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
