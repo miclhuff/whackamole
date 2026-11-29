@@ -313,25 +313,50 @@
     squishyAudio.duck(false);
   }
 
-  function playSpeech(speech) {
+  function playSpeech(speech, { onStart, onError } = {}) {
     cancelSpeech();
     activeSpeech = speech;
+    const hasPreferredVoice = Boolean(speech.voice);
     squishyAudio.duck(true);
     const finish = () => {
       if (activeSpeech !== speech) return;
       activeSpeech = undefined;
       squishyAudio.duck(false);
     };
+    if (onStart) speech.addEventListener("start", onStart);
     speech.addEventListener("end", finish);
-    speech.addEventListener("error", finish);
+    speech.addEventListener("error", event => {
+      if (activeSpeech !== speech) return;
+      const voiceFailed = ["voice-unavailable", "language-unavailable", "network",
+        "synthesis-unavailable", "synthesis-failed"].includes(event.error);
+      if (hasPreferredVoice && voiceFailed) {
+        const fallback = makeSpeech(speech.text, false);
+        playSpeech(fallback, { onStart, onError });
+        return;
+      }
+      finish();
+      onError?.(event);
+    });
     window.speechSynthesis.speak(speech);
   }
 
-  function makeSpeech(text) {
+  function preferredVoice() {
+    const voices = window.speechSynthesis.getVoices?.() || [];
+    const candidates = voices.filter(voice => /^en[-_]US$/i.test(voice.lang)
+      && (window.navigator?.onLine !== false || voice.localService));
+    return candidates.find(voice => voice.localService && /natural|neural|premium|enhanced/i.test(voice.name))
+      || candidates.find(voice => /natural|neural|premium|enhanced|^Google US English$/i.test(voice.name))
+      || candidates.find(voice => /\bava\b/i.test(voice.name))
+      || candidates.find(voice => /\ballison\b/i.test(voice.name));
+  }
+
+  function makeSpeech(text, usePreferredVoice = true) {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return null;
     const speech = new SpeechSynthesisUtterance(text);
     speech.lang = "en-US";
-    speech.rate = 0.82;
+    speech.rate = 0.94;
+    const voice = usePreferredVoice ? preferredVoice() : undefined;
+    if (voice) speech.voice = voice;
     return speech;
   }
 
@@ -370,17 +395,17 @@
       audioUnavailable();
       return;
     }
-    speech.onstart = () => {
+    const onStart = () => {
       if (view === "practice" && question === current && needsAudio(current.type) && !answered && !get("next").hidden) {
         get("next").hidden = true;
         get("practice-notice").textContent = `${REWARD} coins for a right answer.`;
       }
     };
-    speech.onerror = event => {
+    const onError = event => {
       if (view === "practice" && question === current
         && !answered && event.error !== "interrupted" && event.error !== "canceled") audioUnavailable();
     };
-    playSpeech(speech);
+    playSpeech(speech, { onStart, onError });
   }
 
   function startQuestion() {
@@ -629,6 +654,7 @@
     if (event.persisted && musicEnabled) squishyAudio.music(true);
   });
 
+  window.speechSynthesis?.getVoices?.();
   renderBalance();
   renderLook();
   renderShop();
