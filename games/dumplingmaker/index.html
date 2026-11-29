@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7ef">
+  <title>Dumpling Maker</title>
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #3f2546;
+      --muted: #725873;
+      --berry: #95194e;
+      --line: #f0dfeb;
+      --paper: #fffcf8;
+      --shadow: 0 8px 0 #82506f13, 0 16px 30px #7644590b;
+      font-family: ui-rounded, "Avenir Next", system-ui, sans-serif;
+      color: var(--ink);
+      background: #fff7ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 93% 7%, #ffe5ef, transparent 43%),
+        radial-gradient(ellipse at 7% 94%, #f7e9ff, transparent 44%), #fff7ef;
+    }
+    button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #752999; outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    .shell { max-width: 1100px; margin: auto; padding: 28px 28px 42px; }
+    .header, .intro, .card-head, .bank, .home, .tabs {
+      display: flex;
+      align-items: center;
+    }
+    .header { justify-content: space-between; gap: 16px; }
+    .home, .bank {
+      gap: 8px;
+      padding: 9px 15px;
+      min-height: 46px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 750;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--paper);
+      box-shadow: 0 3px 0 #82506f13;
+      white-space: nowrap;
+    }
+    .home:hover { background: #fff0f6; }
+    .bank { background: #fff3ca; border-color: #f4d786; }
+    .coin {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: #ffcf57;
+      border: 2px solid #ca8c29;
+      box-shadow: inset 0 0 0 2px #ffe19b, 0 2px 0 #b7792433;
+      color: #70430e;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .intro { justify-content: space-between; gap: 20px; margin: 26px 0 24px; }
+    h1, h2, p { margin: 0; }
+    h1, h2 {
+      font-family: ui-rounded, "Avenir Next", system-ui, sans-serif;
+      font-weight: 900;
+      letter-spacing: -.055em;
+    }
+    h1 { font-size: clamp(2.35rem, 6vw, 5rem); line-height: 1; }
+    .intro p { color: var(--muted); margin-top: 10px; font-weight: 650; }
+    .primary, .soft {
+      min-height: 46px;
+      border-radius: 16px;
+      padding: 9px 16px;
+      font-weight: 850;
+    }
+    .primary {
+      border: 1px solid #95194e;
+      background: #a52259;
+      color: white;
+      box-shadow: 0 4px 0 #72143c;
+    }
+    .primary:hover { background: #8c194a; }
+    .primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #72143c; }
+    .soft { border: 1px solid #e8cde4; background: #fff3fa; }
+    .soft:hover { background: #fbe1f0; }
+    #toggle-practice { flex: none; }
+    .workspace { display: grid; grid-template-columns: 1.14fr 1fr; gap: 19px; align-items: start; }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 28px;
+      padding: 17px;
+      min-width: 0;
+    }
+    .card-head { min-height: 43px; gap: 10px; margin: 0 2px 12px; }
+    .heading-mark {
+      display: grid;
+      place-items: center;
+      flex: none;
+      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      background: #f4e7ff;
+      font-size: 20px;
+    }
+    .shop .heading-mark { background: #ffebf1; }
+    h2 { font-size: 1.56rem; line-height: 1.1; }
+    .stage {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 300px;
+      aspect-ratio: 1.24;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid #e7d3f3;
+      background-color: #f0ddfb;
+      background-image: conic-gradient(#ffffff40 25%, transparent 0 50%, #ffffff40 0 75%, transparent 0);
+      background-size: 36px 36px;
+    }
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px dashed #9e63b890;
+      border-radius: 15px;
+      pointer-events: none;
+    }
+    .spark { position: absolute; color: #a769c6; line-height: 1; user-select: none; }
+    .spark.one { left: 13%; top: 21%; font-size: clamp(20px, 4vw, 43px); }
+    .spark.two { right: 13%; top: 27%; font-size: clamp(15px, 3vw, 32px); color: #b071cd; }
+    .spark.three { right: 17%; bottom: 25%; font-size: 21px; }
+    .spark.four { left: 20%; bottom: 29%; font-size: 16px; color: #b071cd; }
+    .figurine {
+      position: relative;
+      width: min(82%, 360px, 44vh);
+      aspect-ratio: 1.42;
+      margin-top: 18px;
+      container-type: inline-size;
+      --dough: #ffaacb;
+      --shine: #ffe2ed;
+      --shade: #ec79aa;
+      --edge: #a74870;
+    }
+    .plate {
+      position: absolute;
+      bottom: 3%;
+      left: 0;
+      width: 100%;
+      height: 36%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #f9e7f2 46%, #fff5e4 50%, #fffaf1 64%, #edc9d9 66%, #fff1df 71%);
+      border: 2px solid #b882ab;
+      box-shadow: 0 5px 0 #d6a6cf, 0 13px 17px #6c3a7755;
+    }
+    .dough {
+      position: absolute;
+      top: 13%;
+      left: 10%;
+      width: 80%;
+      height: 71%;
+      border-radius: 54% 54% 42% 42% / 74% 75% 35% 36%;
+      border: 2px solid var(--edge);
+      background: radial-gradient(ellipse at 32% 21%, var(--shine), transparent 46%),
+        linear-gradient(160deg, var(--shine), var(--dough) 47%, var(--shade));
+      box-shadow: inset 0 -10px 14px var(--shade), 0 7px 0 #63375035;
+    }
+    .pleat {
+      position: absolute;
+      z-index: -1;
+      top: 6%;
+      left: 43%;
+      width: 14%;
+      height: 38%;
+      border-radius: 70% 25% 38% 43%;
+      border: 2px solid var(--edge);
+      background: linear-gradient(112deg, var(--shine), var(--dough) 55%, var(--shade));
+      transform-origin: 50% 83%;
+      transform: translateX(var(--shift)) rotate(var(--tilt));
+    }
+    .pleat:nth-child(2) { --shift: -104%; --tilt: -48deg; top: 11%; }
+    .pleat:nth-child(3) { --shift: -61%; --tilt: -31deg; }
+    .pleat:nth-child(4) { --shift: -18%; --tilt: -11deg; top: 3%; }
+    .pleat:nth-child(5) { --shift: 29%; --tilt: 16deg; top: 4%; }
+    .pleat:nth-child(6) { --shift: 70%; --tilt: 36deg; top: 8%; }
+    .figurine { isolation: isolate; }
+    .plate { z-index: -2; }
+    .texture, .swatch {
+      background-color: var(--sample, transparent);
+      background-image: var(--pattern, none);
+    }
+    .texture { position: absolute; inset: 2px; border-radius: inherit; opacity: .78; }
+    [data-finish="sugar"] {
+      --pattern: radial-gradient(circle at 3px 4px, #fffef1 0 1.2px, transparent 1.8px),
+        radial-gradient(circle at 10px 13px, #fffef199 0 1px, transparent 1.7px);
+      background-size: 17px 19px;
+    }
+    [data-finish="glitter"] {
+      --pattern: radial-gradient(circle at 5px 5px, #fff 0 1.9px, transparent 2.6px),
+        radial-gradient(circle at 15px 17px, #fff18c 0 2px, transparent 2.6px),
+        radial-gradient(circle at 25px 8px, #f8c7ff 0 1.7px, transparent 2.5px);
+      background-size: 30px 23px;
+    }
+    [data-finish="swirl"] {
+      --pattern: repeating-linear-gradient(136deg, transparent 0 10px, #fff3ec8c 10px 15px,
+        #fab3dc8c 15px 21px, #ffeaac9e 21px 27px, #cfb6ff90 27px 34px);
+    }
+    .eye, .cheek, .mouth, .gleam, .charm { position: absolute; }
+    .gleam {
+      width: 20%;
+      height: 14%;
+      left: 14%;
+      top: 17%;
+      transform: rotate(-27deg);
+      border-radius: 50%;
+      background: linear-gradient(90deg, #ffffffa0, #ffffff14);
+    }
+    .eye { width: 9%; aspect-ratio: .8; top: 42%; border-radius: 50%; background: #402637; }
+    .eye::after { content: ""; position: absolute; left: 23%; top: 12%; width: 39%; aspect-ratio: 1; background: white; border-radius: 50%; }
+    .eye.left { left: 29%; }
+    .eye.right { right: 29%; }
+    .cheek { top: 62%; width: 13%; height: 10%; border-radius: 50%; background: #f0709d80; }
+    .cheek.left { left: 18%; }
+    .cheek.right { right: 18%; }
+    .mouth { top: 57%; left: 45%; width: 10%; height: 10%; border: 2.5px solid #402637; border-top: 0; border-radius: 0 0 99px 99px; }
+    .charm { right: 14%; top: 13%; font-size: clamp(21px, 15cqw, 53px); line-height: 1; transform: rotate(12deg); filter: drop-shadow(0 2px 1px #7031544d); }
+    .stage-caption { margin: 13px 2px 1px; font-size: .94rem; font-weight: 700; color: var(--muted); }
+    .tabs { gap: 6px; background: #f8eef7; padding: 5px; border-radius: 14px; }
+    .tab {
+      flex: 1;
+      min-height: 43px;
+      padding: 5px 4px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      font-weight: 800;
+      font-size: .94rem;
+    }
+    .tab:hover { background: #fffbff; }
+    .tab[aria-pressed="true"] { background: white; border-color: #ead6e9; color: var(--berry); box-shadow: 0 2px 2px #65426510; }
+    .items {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .item {
+      min-width: 0;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 3px;
+      border: 1px solid #ebdbe7;
+      border-radius: 15px;
+      background: #fffaff;
+      text-align: center;
+    }
+    .item:hover { background-color: #fff0f8; border-color: #c376a7; }
+    .item.equipped { background: #fff0f7; border-color: #bd5489; box-shadow: inset 0 0 0 1px #bd5489; }
+    .swatch {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 39px;
+      margin-bottom: 2px;
+      border: 1px solid #743e6845;
+      border-radius: 13px;
+      box-shadow: inset 0 3px 0 #ffffff70, 0 2px 0 #76445918;
+      font-size: 23px;
+      line-height: 1;
+    }
+    .item-name { font-size: .82rem; line-height: 1.1; font-weight: 850; }
+    .item-price { min-height: 17px; color: var(--muted); font-size: .75rem; font-weight: 700; }
+    .equipped .item-price { color: var(--berry); }
+    .notice { margin: 11px 1px 0; min-height: 2.5em; color: var(--muted); font-size: .91rem; font-weight: 700; }
+    .practice-body { text-align: center; padding: 13px 0 2px; }
+    .question-label { margin-bottom: 5px; font-weight: 750; color: var(--muted); }
+    .prompt {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 7px;
+      min-height: 100px;
+      padding: 9px;
+      border-radius: 15px;
+      background: #faf0ff;
+    }
+    .expression { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 900; line-height: 1; }
+    .dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .dot { width: 15px; height: 15px; border-radius: 50%; background: #e477ad; border: 1px solid #954d7b; }
+    .dot.extra { background: #b79ae8; border-color: #705498; }
+    .dot.removed { background: transparent; border-style: dashed; }
+    .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+    .answer { min-height: 50px; overflow-wrap: anywhere; padding: 6px 3px; font-size: clamp(.98rem, 3vw, 1.2rem); }
+    .answer.wrong { background: #eee6ed; color: #725873; }
+    .answer.right { background: #d9f3db; border-color: #5b9d68; color: #244f2e; }
+    .answer:disabled { cursor: default; }
+    #next { width: 100%; }
+    .purchase-dialog {
+      width: min(400px, calc(100% - 26px));
+      padding: 23px;
+      color: var(--ink);
+      text-align: center;
+    }
+    .purchase-dialog::backdrop { background: #39234475; }
+    .purchase-dialog p { margin: 10px 0 14px; color: var(--muted); font-weight: 750; }
+    .purchase-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 15px; }
+    .purchase-actions button { flex: 1 1 auto; }
+    @media (max-width: 690px) {
+      .shell { padding: 16px 13px 30px; }
+      .intro { flex-wrap: wrap; margin: 21px 0 16px; gap: 12px; }
+      .intro p { margin-top: 6px; font-size: .93rem; }
+      .workspace { grid-template-columns: 1fr; gap: 13px; }
+      .card { padding: 12px; border-radius: 22px; }
+      .card-head { margin-bottom: 7px; min-height: 35px; }
+      .heading-mark { width: 33px; height: 33px; }
+      .stage { min-height: 0; height: clamp(173px, 50vw, 250px); aspect-ratio: auto; }
+      .figurine { width: min(59%, 252px); }
+      .workspace.practicing .preview { grid-row: 2; }
+      .item { min-height: 88px; }
+      .stage-caption { margin-top: 8px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .figurine.pop { animation: pop .33s ease-out; }
+      @keyframes pop { 50% { transform: translateY(-6px) scale(1.025); } }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <a class="home" href="../../" aria-label="Back to all games"><span aria-hidden="true">🏠</span> Games</a>
+      <div class="bank"><span class="coin" aria-hidden="true">★</span><span id="balance">0 coins</span></div>
+    </header>
+
+    <div class="intro">
+      <div>
+        <h1>Dumpling Maker</h1>
+        <p>Practice words and math to decorate your dumpling.</p>
+      </div>
+      <button class="primary" id="toggle-practice" type="button">Earn coins <span aria-hidden="true">✦</span></button>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <section class="card preview" aria-labelledby="preview-title">
+        <div class="card-head">
+          <span class="heading-mark" aria-hidden="true">🥟</span>
+          <h2 id="preview-title">My dumpling</h2>
+        </div>
+        <div class="stage">
+          <span class="spark one" aria-hidden="true">✦</span>
+          <span class="spark two" aria-hidden="true">✧</span>
+          <span class="spark three" aria-hidden="true">✦</span>
+          <span class="spark four" aria-hidden="true">✧</span>
+          <div class="figurine" id="figurine" aria-hidden="true">
+            <div class="plate"></div>
+            <div class="pleat"></div><div class="pleat"></div><div class="pleat"></div><div class="pleat"></div><div class="pleat"></div>
+            <div class="dough">
+              <div class="texture" id="texture"></div>
+              <div class="gleam"></div>
+              <div class="eye left"></div><div class="eye right"></div>
+              <div class="cheek left"></div><div class="cheek right"></div>
+              <div class="mouth"></div>
+            </div>
+            <div class="charm" id="charm"></div>
+          </div>
+        </div>
+        <p class="stage-caption" id="look">Strawberry · Smooth</p>
+      </section>
+
+      <section class="card shop" id="shop" aria-labelledby="shop-title">
+        <div class="card-head">
+          <span class="heading-mark" aria-hidden="true">🛍️</span>
+          <h2 id="shop-title">Decor shop</h2>
+        </div>
+        <div class="tabs" id="categories" role="group" aria-label="Decorations">
+          <button class="tab" type="button" data-category="color" aria-pressed="true">Colors</button>
+          <button class="tab" type="button" data-category="finish" aria-pressed="false">Textures</button>
+          <button class="tab" type="button" data-category="charm" aria-pressed="false">Charms</button>
+        </div>
+        <div class="items" id="items"></div>
+        <p class="notice" id="shop-notice" role="status">Tap a decoration to use it or buy it.</p>
+      </section>
+
+      <section class="card" id="practice" aria-labelledby="practice-title" hidden>
+        <div class="card-head">
+          <span class="heading-mark" aria-hidden="true">⭐</span>
+          <h2 id="practice-title" tabindex="-1">Earn coins</h2>
+        </div>
+        <div class="practice-body">
+          <p class="question-label" id="question-label"></p>
+          <div class="prompt">
+            <button class="soft" id="listen" type="button">🔊 Hear it again</button>
+            <div class="expression" id="expression" hidden></div>
+            <div class="dots" id="dots" aria-hidden="true"></div>
+          </div>
+          <div class="answers" id="answers" role="group" aria-labelledby="question-label"></div>
+          <p class="notice" id="practice-notice" role="status"></p>
+          <button class="primary" id="next" type="button" hidden>Next question →</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog class="card purchase-dialog" id="purchase-dialog" aria-labelledby="purchase-title" aria-describedby="purchase-message">
+    <h2 id="purchase-title">Buy this decoration?</h2>
+    <p id="purchase-message"></p>
+    <button class="soft" id="purchase-listen" type="button">🔊 Hear it again</button>
+    <div class="purchase-actions">
+      <button class="soft" id="purchase-cancel" type="button" autofocus>Keep my coins</button>
+      <button class="primary" id="purchase-buy" type="button">Yes, buy it</button>
+    </div>
+  </dialog>
+  <script src="game.js"></script>
+</body>
+</html>
