@@ -93,5 +93,5 @@ const SQUISHY_CATALOG = {
   shape: SQUISHY_SHAPES,
   color: SQUISHY_COLORS,
   finish: SQUISHY_TEXTURES,
-  charm: [{ id: "plain", name: "No Charm", icon: "–" }, ...SQUISHY_CHARMS]
+  charm: [{ id: "plain", name: "Clear Charms", icon: "–" }, ...SQUISHY_CHARMS]
 };

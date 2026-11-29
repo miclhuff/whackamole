@@ -1,6 +1,6 @@
 "use strict";
 
-function drawSquishy(canvas, shape, color, texture) {
+function drawSquishy(canvas, shape, color, texture, charms = []) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const [main, light, shadow, edge] = color.colors;
@@ -66,7 +66,44 @@ function drawSquishy(canvas, shape, color, texture) {
   ctx.strokeStyle = "#402637";
   ctx.lineCap = "round";
   ctx.stroke();
+  if (charms.length) drawCharms(ctx, path, charms, center, faceY);
   ctx.restore();
+}
+
+function drawCharms(ctx, path, charms, faceX, faceY) {
+  // Fit charms inside the outline and keep the eyes and mouth clear.
+  let size = 28;
+  let slots;
+  ctx.save();
+  ctx.resetTransform();
+  for (; size >= 4; size -= 2) {
+    slots = [];
+    const padding = size / 2 + 1;
+    const step = size + 3;
+    for (let y = padding; y < 160 - padding; y += step) {
+      for (let x = padding; x < 200 - padding; x += step) {
+        if (Math.abs(x - faceX) < 41 + padding && y > faceY - 9 - padding && y < faceY + 17 + padding) continue;
+        if (ctx.isPointInPath(path, x - padding, y - padding)
+          && ctx.isPointInPath(path, x + padding, y - padding)
+          && ctx.isPointInPath(path, x - padding, y + padding)
+          && ctx.isPointInPath(path, x + padding, y + padding)) {
+          slots.push({ x, y, distance: Math.hypot(x - 151, y - 52) });
+        }
+      }
+    }
+    if (slots.length >= charms.length || size === 4) break;
+  }
+  ctx.restore();
+  slots.sort((first, second) => first.distance - second.distance);
+  ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "#70315455";
+  ctx.shadowOffsetY = 1;
+  ctx.shadowBlur = 2;
+  for (const [index, slot] of slots.slice(0, charms.length).entries()) {
+    ctx.fillText(charms[index].icon, slot.x, slot.y);
+  }
 }
 
 function oval(ctx, x, y, rx, ry, fill) {

@@ -179,16 +179,6 @@
     .figurine[data-material="clay"] .squishy-art {
       transition-timing-function: cubic-bezier(.31, .08, .32, 1);
     }
-    .charm {
-      position: absolute;
-      right: 11%;
-      top: 19%;
-      font-size: clamp(20px, 5vw, 44px);
-      line-height: 1;
-      transform: rotate(13deg);
-      filter: drop-shadow(0 2px 2px #70315455);
-      pointer-events: none;
-    }
     .stage-caption { text-wrap: pretty; }
     .play-view .preview { grid-column: 1 / -1; }
     .play-view .stage { aspect-ratio: auto; min-height: clamp(290px, 54vw, 500px); }
@@ -283,6 +273,19 @@
     .dot.extra { background: #b79ae8; border-color: #705498; }
     .dot.removed { background: transparent; border-style: dashed; }
     .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+    .spelling-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .spelling-form input {
+      flex: 1 1 9em;
+      min-width: 0;
+      min-height: 46px;
+      padding: 8px 12px;
+      border: 1px solid #e8cde4;
+      border-radius: 12px;
+      color: inherit;
+      font: inherit;
+      font-size: 1.15rem;
+    }
+    .spelling-form input:focus-visible { outline: 3px solid #752999; outline-offset: 2px; }
     .answer { min-height: 50px; overflow-wrap: anywhere; padding: 6px 3px; font-size: clamp(.98rem, 3vw, 1.2rem); }
     .answer.wrong { background: #eee6ed; color: #725873; }
     .answer.right { background: #d9f3db; border-color: #5b9d68; color: #244f2e; }
@@ -354,7 +357,6 @@
             <span class="plate" aria-hidden="true"></span>
             <span class="squishy-art" aria-hidden="true">
               <canvas id="squishy-canvas" width="480" height="384"></canvas>
-              <span class="charm" id="charm"></span>
             </span>
           </button>
         </div>
@@ -395,6 +397,11 @@
             <div class="dots" id="dots" aria-hidden="true"></div>
           </div>
           <div class="answers" id="answers" role="group" aria-labelledby="question-label"></div>
+          <form class="spelling-form" id="spelling-form" hidden>
+            <input id="spelling-input" type="text" aria-labelledby="question-label" autocomplete="off"
+              autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
+            <button class="soft" id="spelling-check" type="submit">Check spelling</button>
+          </form>
           <p class="notice" id="practice-notice" role="status"></p>
           <button class="primary" id="next" type="button" hidden>Next question →</button>
         </div>
