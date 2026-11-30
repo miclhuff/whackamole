@@ -167,21 +167,16 @@
       position: relative;
       display: block;
       width: 100%;
-      transform: scale(var(--stretch, 1), var(--compression, 1));
-      transform-origin: var(--press-x, 50%) var(--press-y, 90%);
-      transition: transform var(--recovery, 300ms) cubic-bezier(.17, .72, .36, 1);
+      transform-origin: center;
     }
     .squishy-art canvas { display: block; width: 100%; height: auto; }
-    .figurine[data-pressed] .squishy-art { transition: transform 100ms ease-out; }
-    .figurine[data-material="jelly"] .squishy-art {
-      transition-timing-function: cubic-bezier(.25, 1.65, .45, .94);
-    }
-    .figurine[data-material="clay"] .squishy-art {
-      transition-timing-function: cubic-bezier(.31, .08, .32, 1);
-    }
+    .squishy-art .deformed-canvas { position: absolute; inset: 0; pointer-events: none; }
     .stage-caption { text-wrap: pretty; }
     .play-view .preview { grid-column: 1 / -1; }
-    .play-view .stage { aspect-ratio: auto; min-height: clamp(290px, 54vw, 500px); }
+    .play-view .stage { aspect-ratio: auto; min-height: clamp(290px, 54vw, 500px); touch-action: none; }
+    .play-view .squishy-art { will-change: transform; }
+    .play-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 13px 2px 0; }
+    .play-controls p { color: var(--muted); font-weight: 700; font-size: .94rem; }
     .play-view .figurine { width: min(70%, 395px); cursor: grab; touch-action: none; user-select: none; }
     .play-view .figurine[data-pressed] { cursor: grabbing; }
     .view-actions, .page-controls, .header-actions { display: flex; align-items: center; gap: 8px; }
@@ -348,19 +343,23 @@
           <span class="heading-mark" aria-hidden="true">🥟</span>
           <h2 id="preview-title">My squishy</h2>
         </div>
-        <div class="stage">
+        <div class="stage" id="play-stage">
           <span class="spark one" aria-hidden="true">✦</span>
           <span class="spark two" aria-hidden="true">✧</span>
           <span class="spark three" aria-hidden="true">✦</span>
           <span class="spark four" aria-hidden="true">✧</span>
-          <button class="figurine" id="figurine" type="button" aria-label="Squeeze your squishy" disabled>
+          <button class="figurine" id="figurine" type="button" aria-label="Play with your squishy" aria-describedby="play-tip" disabled>
             <span class="plate" aria-hidden="true"></span>
             <span class="squishy-art" aria-hidden="true">
               <canvas id="squishy-canvas" width="480" height="384"></canvas>
+              <canvas class="deformed-canvas" id="squishy-deformed" width="480" height="384" hidden></canvas>
             </span>
           </button>
         </div>
-        <p class="stage-caption" id="play-tip" hidden>Press and hold to squeeze. Let go to see it bounce back.</p>
+        <div class="play-controls" id="play-controls" hidden>
+          <p id="play-tip">Poke, drag, or flick. Use two fingers to squeeze, stretch, or twist.</p>
+          <button class="soft" id="play-reset" type="button">Back to center</button>
+        </div>
         <p class="stage-caption" id="look">Dumpling · Strawberry · Smooth Gel</p>
       </section>
 
@@ -420,6 +419,7 @@
   <script src="catalog.js"></script>
   <script src="squishy-art.js"></script>
   <script src="squishy-audio.js"></script>
+  <script src="squishy-play.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

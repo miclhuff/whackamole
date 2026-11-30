@@ -49,8 +49,6 @@
   let view = "shop";
   let activeSpeech;
   let musicEnabled;
-  let press;
-  let keyboardRelease;
   let question;
   let answered = false;
   let wordDeck = [];
@@ -111,8 +109,7 @@
     const charms = progress.charms.map(id => catalog.charm.find(item => item.id === id));
     const figure = get("figurine");
     drawSquishy(get("squishy-canvas"), shape, color, finish, charms);
-    figure.dataset.material = finish.material;
-    figure.style.setProperty("--recovery", `${finish.recovery}ms`);
+    if (view === "play") squishyPlay.reset();
     const charmNames = charms.length > 4 ? [`${charms.length} charms`] : charms.map(item => item.name);
     get("look").textContent = [shape.name, color.name, finish.name, ...charmNames].join(" · ");
     if (animate) {
@@ -524,13 +521,13 @@
 
   function setView(next) {
     cancelSpeech();
-    releaseSquishy(false);
     view = next;
     const playing = view === "play";
     const practicing = view === "practice";
     get("shop").hidden = view !== "shop";
     get("practice").hidden = !practicing;
-    get("play-tip").hidden = !playing;
+    get("play-controls").hidden = !playing;
+    squishyPlay.enable(playing);
     get("figurine").disabled = !playing;
     get("workspace").classList.toggle("practicing", practicing);
     get("workspace").classList.toggle("play-view", playing);
@@ -559,58 +556,9 @@
   get("toggle-play").addEventListener("click", () => setView(view === "play" ? "shop" : "play"));
   get("music").addEventListener("click", () => setMusic(!musicEnabled));
 
-  const toy = get("figurine");
-
-  function compressSquishy(extra = 0) {
-    const amount = Math.min(.64, press.texture.squeeze + extra);
-    toy.style.setProperty("--compression", 1 - amount);
-    toy.style.setProperty("--stretch", 1 + amount * .57);
-  }
-
-  function squeezeSquishy(pointerId, x, y) {
-    if (view !== "play" || press) return;
-    const texture = equippedItem("finish");
-    press = { pointerId, texture };
-    toy.dataset.pressed = "";
-    toy.style.setProperty("--press-x", `${Math.max(24, Math.min(76, x * 100))}%`);
-    toy.style.setProperty("--press-y", `${Math.max(65, Math.min(93, y * 100))}%`);
-    compressSquishy();
-    squishyAudio.squeeze(texture.material);
-  }
-
-  function releaseSquishy(sound = true) {
-    if (!press) return;
-    const { texture } = press;
-    press = undefined;
-    window.clearTimeout(keyboardRelease);
-    delete toy.dataset.pressed;
-    toy.style.removeProperty("--compression");
-    toy.style.removeProperty("--stretch");
-    if (sound) squishyAudio.squeeze(texture.material, true);
-  }
-
-  toy.addEventListener("pointerdown", event => {
-    if (view !== "play" || press || event.button !== 0) return;
-    const bounds = toy.getBoundingClientRect();
-    toy.setPointerCapture(event.pointerId);
-    squeezeSquishy(event.pointerId, (event.clientX - bounds.left) / bounds.width,
-      (event.clientY - bounds.top) / bounds.height);
-    press.startY = event.clientY;
-  });
-  toy.addEventListener("pointermove", event => {
-    if (!press || press.pointerId !== event.pointerId) return;
-    compressSquishy(Math.min(.18, Math.abs(event.clientY - press.startY) / 220));
-  });
-  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    toy.addEventListener(name, event => {
-      if (press?.pointerId === event.pointerId) releaseSquishy(name === "pointerup");
-    });
-  }
-  toy.addEventListener("click", event => {
-    if (event.detail !== 0 || view !== "play" || press) return;
-    squeezeSquishy(undefined, .5, .8);
-    keyboardRelease = window.setTimeout(releaseSquishy, 220);
-  });
+  const squishyPlay = createSquishyPlay(get("play-stage"), get("figurine"), get("squishy-canvas"),
+    get("squishy-deformed"), () => equippedItem("finish"), (material, release) => squishyAudio.squeeze(material, release));
+  get("play-reset").addEventListener("click", squishyPlay.reset);
 
   get("listen").addEventListener("click", hearQuestion);
   get("spelling-form").addEventListener("submit", event => {
@@ -647,7 +595,7 @@
   });
   window.addEventListener("pagehide", () => {
     cancelSpeech();
-    releaseSquishy(false);
+    squishyPlay.reset();
     squishyAudio.music(false);
   });
   window.addEventListener("pageshow", event => {
