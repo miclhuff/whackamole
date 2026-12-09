@@ -15,6 +15,7 @@
   const game = document.getElementById("game");
   const equation = document.getElementById("equation");
   const instruction = document.getElementById("instruction");
+  const readAloud = document.getElementById("read-aloud");
   const progress = document.getElementById("progress");
   const dots = document.getElementById("dots");
   const balloons = document.getElementById("balloons");
@@ -28,6 +29,7 @@
   const again = document.getElementById("again");
   const harder = document.getElementById("harder");
   const levelButtons = [...document.querySelectorAll(".level")];
+  const speech = typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
 
   let level;
   let problems;
@@ -76,6 +78,7 @@
   }
 
   function renderProblem(moveFocus) {
+    speech?.cancel();
     const { total, remove } = problems[problemIndex];
     popped = [];
     solved = false;
@@ -143,6 +146,7 @@
     }
     for (const answer of answers.children) answer.disabled = solved || toPop > 0;
     undo.disabled = solved || popped.length === 0;
+    readAloud.disabled = solved;
 
     if (!solved) {
       const prompt = toPop === 1 ? "balloon" : "balloons";
@@ -158,6 +162,7 @@
     button.classList.add("popped");
     popped.push(button);
     updateControls();
+    if (popped.length === problems[problemIndex].remove) speech?.cancel();
     if (moveFocus) {
       const available = balloons.querySelector(".balloon:not(:disabled)") || answers.firstElementChild;
       available.focus();
@@ -175,6 +180,7 @@
     }
 
     solved = true;
+    speech?.cancel();
     button.classList.add("correct");
     renderEquation(total, remove, result);
     instruction.textContent = "You got it!";
@@ -199,6 +205,7 @@
   }
 
   undo.addEventListener("click", () => {
+    speech?.cancel();
     const balloon = popped.pop();
     balloon.classList.remove("popped");
     feedback.textContent = "";
@@ -230,6 +237,21 @@
   }
   again.addEventListener("click", () => startRound(level));
   harder.addEventListener("click", () => startRound(level + 1));
+
+  if (speech) {
+    readAloud.hidden = false;
+    readAloud.addEventListener("click", () => {
+      const { total, remove } = problems[problemIndex];
+      const message = new window.SpeechSynthesisUtterance(
+        `What is ${total} minus ${remove}? ${instruction.textContent}`
+      );
+      message.lang = document.documentElement.lang;
+      message.rate = 0.88;
+      speech.cancel();
+      speech.speak(message);
+    });
+    window.addEventListener("pagehide", () => speech.cancel());
+  }
 
   startRound(0, false);
 })();

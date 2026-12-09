@@ -136,6 +136,17 @@
     }
     .equation span { color: #775599; }
     .instruction { min-height: 1.5em; font-size: clamp(.96rem, 3.3vw, 1.2rem); }
+    .read-aloud {
+      min-height: 44px;
+      margin-top: 6px;
+      padding: 0 12px;
+      border: 1px solid #c6dce8;
+      border-radius: 12px;
+      background: white;
+      font-size: .9rem;
+    }
+    .read-aloud:hover:not(:disabled) { background: #eaf7ff; }
+    .read-aloud:disabled { color: #637385; cursor: default; }
     .field {
       position: relative;
       min-height: 168px;
@@ -285,6 +296,9 @@
         </div>
         <h2 id="equation" class="equation" tabindex="-1"></h2>
         <p id="instruction" class="instruction" aria-live="polite"></p>
+        <button id="read-aloud" class="read-aloud" type="button" hidden>
+          <span aria-hidden="true">🔊</span> Read aloud
+        </button>
       </div>
       <div class="field">
         <div id="balloons" class="balloons" role="group" aria-label="Balloons to pop"></div>
