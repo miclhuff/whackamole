@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d8f2fc">
+  <title>Balloon Garden</title>
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../icon-192.png">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: ui-rounded, "Avenir Next", Avenir, system-ui, sans-serif;
+      color: #20344b;
+      background: #d8f2fc;
+      font-weight: 650;
+      -webkit-tap-highlight-color: transparent;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: linear-gradient(180deg, #c8ebfa 0%, #eef9fc 76%, #e3f4d6 100%);
+    }
+    [hidden] { display: none !important; }
+    button, a { touch-action: manipulation; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #244ab0; outline-offset: 4px; }
+    h1, h2, p { margin: 0; }
+
+    .scenery { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .sun {
+      position: absolute;
+      top: 6%;
+      right: 8%;
+      width: clamp(60px, 12vw, 145px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #fff1aa;
+      box-shadow: 0 0 0 14px #fff5c47d, 0 0 0 28px #fff5c438;
+    }
+    .cloud {
+      position: absolute;
+      width: 125px;
+      height: 33px;
+      border-radius: 50px;
+      background: #fff9;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      background: #f1faff;
+      border-radius: 50%;
+    }
+    .cloud::before { width: 45px; height: 45px; left: 20px; }
+    .cloud::after { width: 57px; height: 57px; right: 17px; }
+    .cloud-left { top: 24%; left: 6%; }
+    .cloud-right { top: 38%; right: 5%; transform: scale(.75); }
+    .hill {
+      position: absolute;
+      left: -24%;
+      bottom: -140px;
+      width: 100%;
+      height: clamp(220px, 27vh, 380px);
+      border-radius: 50% 50% 0 0;
+      background: #a5d9ab;
+      transform: rotate(6deg);
+    }
+    .hill-right { left: 37%; bottom: -155px; background: #bde5a2; transform: rotate(-10deg); }
+
+    .layout {
+      position: relative;
+      width: min(920px, 100%);
+      margin: auto;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+        max(26px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .home {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      min-height: 48px;
+      border: 1px solid #fff;
+      border-radius: 16px;
+      background: #ffffffc9;
+      box-shadow: 0 3px #9acbe27d;
+      color: inherit;
+      text-decoration: none;
+      font-size: 24px;
+    }
+    .levels { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: #ffffffc9; }
+    .level {
+      min-height: 44px;
+      padding: 0 clamp(8px, 2.2vw, 16px);
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      font-size: clamp(.83rem, 2.7vw, .96rem);
+      white-space: nowrap;
+    }
+    .level[aria-pressed="true"] { color: white; background: #285373; }
+    .level[aria-pressed="false"]:hover { background: #e6f5fc; }
+    .heading { text-align: center; margin: clamp(14px, 4vh, 36px) 0 clamp(14px, 3vh, 26px); }
+    h1 {
+      color: #1e3e56;
+      font-size: clamp(2.2rem, 7vw, 4.5rem);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -.065em;
+    }
+    .heading p { margin-top: 8px; color: #345772; font-size: clamp(.9rem, 2.6vw, 1.1rem); }
+
+    .game {
+      overflow: hidden;
+      border: 2px solid #fff;
+      border-radius: clamp(22px, 4vw, 34px);
+      background: #ffffffc9;
+      box-shadow: 0 6px 0 #23657a13, 0 12px 35px #23657a17;
+    }
+    .prompt { padding: clamp(14px, 3vw, 23px) 12px 13px; text-align: center; }
+    .progress { display: flex; justify-content: center; align-items: center; gap: 10px; color: #4c6478; font-size: .85rem; }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d6e6ef; }
+    .dot.current { background: #ffbc52; box-shadow: 0 0 0 1px #a76418; }
+    .dot.done { background: #4d9d83; }
+    .equation {
+      font-size: clamp(2.3rem, 7.5vw, 4.1rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -.025em;
+      font-variant-numeric: tabular-nums;
+      margin: 5px 0;
+    }
+    .equation span { color: #775599; }
+    .instruction { min-height: 1.5em; font-size: clamp(.96rem, 3.3vw, 1.2rem); }
+    .field {
+      position: relative;
+      min-height: 168px;
+      display: grid;
+      align-content: center;
+      padding: 15px clamp(8px, 3vw, 24px);
+      background: linear-gradient(#e5f7ff, #f1fbfc 65%, #e9f7dc);
+      border-block: 1px solid #d9ebed;
+    }
+    .balloons {
+      display: grid;
+      grid-template-columns: repeat(var(--columns, 5), minmax(0, 1fr));
+      justify-content: center;
+      gap: 8px clamp(4px, 1vw, 10px);
+      width: min(100%, 800px);
+      margin: auto;
+    }
+    .balloon {
+      position: relative;
+      display: grid;
+      place-items: center;
+      justify-self: center;
+      width: min(100%, 64px);
+      min-width: 44px;
+      height: clamp(63px, 11vw, 88px);
+      border: 0;
+      border-radius: 10px;
+      padding: 0 3px 16px;
+      background: none;
+    }
+    .balloon-body {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 58px;
+      border-radius: 48% 48% 48% 48% / 43% 43% 56% 56%;
+      background:
+        radial-gradient(ellipse at 30% 24%, #fff9 0%, #fff0 27%),
+        linear-gradient(152deg, var(--light), var(--color) 64%, var(--dark));
+      box-shadow: inset -3px -3px 6px #301b3820, 0 3px 4px #32395c21;
+      transition: transform .17s ease;
+    }
+    .balloon-body::before, .balloon-body::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .balloon-body::before {
+      top: calc(100% - 1px);
+      width: 8px;
+      height: 6px;
+      background: var(--dark);
+      clip-path: polygon(50% 0, 100% 90%, 0 90%);
+    }
+    .balloon-body::after {
+      top: calc(100% + 4px);
+      height: 11px;
+      width: 4px;
+      border-left: 1px solid #607c82;
+      border-radius: 50%;
+    }
+    .balloon:not(:disabled):hover .balloon-body,
+    .balloon:focus-visible .balloon-body { transform: translateY(-3px) rotate(-5deg); }
+    .balloon:disabled { cursor: default; }
+    .balloon.popped .balloon-body { animation: pop .25s ease-out both; }
+    .balloon.popped::after {
+      content: "";
+      position: absolute;
+      inset: 8px 1px 16px;
+      border: 4px dotted var(--dark);
+      border-radius: 50%;
+      animation: burst .32s ease-out both;
+    }
+    @keyframes pop { from { transform: scale(1.08); } to { transform: scale(.25); opacity: 0; } }
+    @keyframes burst { from { transform: scale(.45); } to { transform: scale(1.25); opacity: 0; } }
+
+    .response { display: grid; justify-items: center; gap: 8px; padding: 13px 12px 16px; text-align: center; }
+    .answers { display: flex; flex-wrap: wrap; gap: clamp(6px, 2vw, 12px); justify-content: center; }
+    .answer, .primary {
+      min-width: 48px;
+      min-height: 48px;
+      padding: 4px 12px;
+      border: 1px solid #c6dce8;
+      border-radius: 13px;
+      background: white;
+      box-shadow: 0 3px #d6e8ef;
+      font-size: 1.35rem;
+      font-weight: 850;
+    }
+    .answer:hover:not(:disabled) { background: #eaf7ff; }
+    .answer:disabled { cursor: default; color: #637385; background: #f4f8fa; box-shadow: none; }
+    .answer.incorrect { border-color: #efbcab; color: #803a31; background: #fff0ec; }
+    .answer.correct { border-color: #86cdb0; color: #1f604e; background: #d5f6e6; }
+    .feedback { color: #486175; min-height: 1.3em; font-size: .92rem; }
+    .reset { border: 0; min-height: 44px; padding: 0 10px; background: none; text-decoration: underline; text-underline-offset: 3px; font-size: .91rem; }
+    .reset:disabled { visibility: hidden; }
+    .balloon-tools { display: grid; place-items: center; }
+    .primary { border: 0; background: #285373; color: white; padding: 8px 22px; box-shadow: 0 4px #183c56; font-size: 1.06rem; }
+    .primary:hover { background: #31658b; }
+    .celebration { text-align: center; padding: clamp(32px, 9vw, 70px) 18px; }
+    .celebration-art { font-size: 3.6rem; }
+    .celebration h2 { font-size: clamp(2.3rem, 7vw, 3.5rem); letter-spacing: -.045em; }
+    .celebration p { margin: 6px 0 24px; }
+    .celebration-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 630px) {
+      .balloons { grid-template-columns: repeat(var(--compact-columns, 5), minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .balloon-body { transition: none; }
+      .balloon.popped .balloon-body { animation: none; visibility: hidden; }
+      .balloon.popped::after { animation: none; display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scenery" aria-hidden="true">
+    <span class="sun"></span>
+    <span class="cloud cloud-left"></span>
+    <span class="cloud cloud-right"></span>
+    <span class="hill"></span>
+    <span class="hill hill-right"></span>
+  </div>
+
+  <main class="layout">
+    <nav class="topbar" aria-label="Game options">
+      <a class="home" href="../../" aria-label="Back to all games">🏠</a>
+      <div class="levels" role="group" aria-label="Difficulty">
+        <button class="level" type="button" data-level="0" aria-pressed="true">Up to 5</button>
+        <button class="level" type="button" data-level="1" aria-pressed="false">Up to 10</button>
+        <button class="level" type="button" data-level="2" aria-pressed="false">Up to 20</button>
+      </div>
+    </nav>
+
+    <header class="heading">
+      <h1>Balloon Garden</h1>
+      <p>Pop balloons and see how many are left!</p>
+    </header>
+
+    <section id="game" class="game" aria-label="Subtraction game">
+      <div class="prompt">
+        <div class="progress">
+          <span id="progress"></span>
+          <div id="dots" class="dots" aria-hidden="true"></div>
+        </div>
+        <h2 id="equation" class="equation" tabindex="-1"></h2>
+        <p id="instruction" class="instruction" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <div id="balloons" class="balloons" role="group" aria-label="Balloons to pop"></div>
+      </div>
+      <div class="balloon-tools">
+        <button id="reset" class="reset" type="button" disabled>Undo last pop</button>
+      </div>
+      <div class="response">
+        <div id="answers" class="answers" role="group" aria-label="How many balloons are left?"></div>
+        <p id="feedback" class="feedback" role="status"></p>
+        <button id="next" class="primary" type="button" hidden>Next problem</button>
+      </div>
+    </section>
+
+    <section id="celebration" class="game celebration" hidden>
+      <div class="celebration-art" aria-hidden="true">🎉</div>
+      <h2 id="finished-title" tabindex="-1">You did it!</h2>
+      <p id="finished-text"></p>
+      <div class="celebration-actions">
+        <button id="again" class="primary" type="button">Play again</button>
+        <button id="harder" class="primary" type="button">Try up to 10</button>
+      </div>
+    </section>
+    <noscript>Turn on JavaScript to play Balloon Garden.</noscript>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
