@@ -15,12 +15,16 @@
   const message = document.getElementById("message");
   const listen = document.getElementById("listen");
   const rig = document.getElementById("rig");
+  const yard = rig.parentElement;
+  const ball = rig.firstElementChild;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const overlay = document.getElementById("overlay");
   const cardTitle = document.getElementById("card-title");
   const cardCopy = document.getElementById("card-copy");
   const start = document.getElementById("start");
   const speech = window.speechSynthesis;
   const canSpeak = Boolean(speech && window.SpeechSynthesisUtterance);
+  const shardColors = ["#e0805f", "#f5ae6f", "#ffcf66", "#ffe6b2"];
 
   let firstNumber = 1;
   let targets = [];
@@ -123,14 +127,39 @@
     element.classList.add(animation);
   }
 
-  function swingAt(button) {
-    const yardBounds = rig.offsetParent.getBoundingClientRect();
+  function smash(button) {
+    if (reducedMotion.matches) return;
+    const yardBounds = yard.getBoundingClientRect();
     const brickBounds = button.getBoundingClientRect();
-    const x = brickBounds.left + brickBounds.width / 2 - yardBounds.left - rig.offsetLeft;
-    const y = brickBounds.top + brickBounds.height / 2 - yardBounds.top - rig.offsetTop;
+    const centerX = brickBounds.left + brickBounds.width / 2 - yardBounds.left;
+    const centerY = brickBounds.top + brickBounds.height / 2 - yardBounds.top;
+    const x = centerX - rig.offsetLeft - rig.offsetWidth / 2;
+    const y = centerY - rig.offsetTop;
     rig.style.setProperty("--strike-angle", `${Math.atan2(-x, y)}rad`);
-    rig.style.setProperty("--strike-length", `${Math.hypot(x, y) - 15}px`);
+    rig.style.setProperty("--strike-length", `${Math.max(0, Math.hypot(x, y) - ball.offsetHeight / 2)}px`);
     restartAnimation(rig, "swing");
+
+    const burst = document.createElement("div");
+    burst.className = "burst";
+    burst.setAttribute("aria-hidden", "true");
+    burst.style.left = `${centerX}px`;
+    burst.style.top = `${centerY}px`;
+    yard.append(burst);
+    const scatter = Array.from({ length: 9 }, (_, index) => {
+      const shard = document.createElement("span");
+      shard.style.setProperty("--shard", shardColors[index % shardColors.length]);
+      burst.append(shard);
+      const angle = (index + Math.random() * 0.65) * 2 * Math.PI / 9;
+      const distance = 32 + Math.random() * 34;
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance;
+      return shard.animate([
+        { transform: "translate(-50%, -50%) scale(.5)", opacity: 0 },
+        { transform: `translate(${dx * .55}px, ${dy * .65}px) rotate(80deg)`, opacity: 1, offset: 0.28 },
+        { transform: `translate(${dx}px, ${dy + 18}px) rotate(200deg) scale(.5)`, opacity: 0 }
+      ], { duration: 290, delay: 180, easing: "ease-out", fill: "backwards" }).finished;
+    });
+    Promise.allSettled(scatter).then(() => burst.remove());
   }
 
   function finishRound() {
@@ -153,7 +182,7 @@
     const hadFocus = document.activeElement === button;
     const usedKeyboard = button.matches(":focus-visible");
     button.disabled = true;
-    swingAt(button);
+    smash(button);
     button.classList.add("cleared");
     cleared++;
     updateCount();
@@ -165,7 +194,7 @@
       const celebration = "You did it! Tower down!";
       setMessage(celebration, true);
       speak(celebration);
-      finishTimer = window.setTimeout(finishRound, 380);
+      finishTimer = window.setTimeout(finishRound, reducedMotion.matches ? 0 : 470);
       return;
     }
 
