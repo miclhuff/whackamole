@@ -1,0 +1,127 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; height: 100%;
+  background: #2ec4b6;
+  font-family: "Chalkboard SE", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  height: 100vh; height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  /* the card fills whatever room is left under the caller */
+  --card: min(94vw, calc(100vh - 190px), 720px);
+  --card: min(94vw, calc(100dvh - 190px), 720px);
+}
+
+/* ---------- corner buttons ---------- */
+.corner {
+  position: fixed; z-index: 10; top: calc(env(safe-area-inset-top) + 10px);
+  font-size: clamp(24px, 5vw, 36px); line-height: 1; text-decoration: none;
+  background: rgba(255,255,255,.85); border: 0; border-radius: 14px; padding: 6px 10px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; font-family: inherit;
+}
+#home { left: 12px; }
+#mute { right: 12px; }
+
+/* ---------- the caller ---------- */
+#caller {
+  display: flex; align-items: center; gap: 12px; height: 140px;
+  padding: 0 clamp(60px, 14vw, 90px); /* keep clear of the corner buttons */
+}
+#caller-face { font-size: 84px; line-height: 1; }
+#caller-face.talk { animation: bob .5s 2 alternate ease-in-out; }
+@keyframes bob { to { transform: translateY(-10px) rotate(-6deg); } }
+#bubble {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  background: #fff; border-radius: 26px; padding: 10px 14px 10px 22px; min-height: 100px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.15);
+}
+#bubble::before { /* the little tail pointing at the owl */
+  content: ""; position: absolute; left: -14px; top: 50%; margin-top: -12px;
+  border: 12px solid transparent; border-right: 16px solid #fff; border-left: 0;
+}
+#call-text { font-size: clamp(30px, 7vw, 60px); font-weight: bold; color: #333; min-width: 1.6em; text-align: center; }
+#call-text.small { font-size: clamp(22px, 5vw, 34px); font-weight: normal; }
+#say {
+  font-size: clamp(28px, 6vw, 42px); line-height: 1; border: 0; border-radius: 50%;
+  width: 1.8em; height: 1.8em; background: #e3f1ff; cursor: pointer; flex: 0 0 auto;
+}
+#say[hidden] { display: none; }
+
+/* ---------- the bingo card ---------- */
+#card {
+  --n: 5;
+  display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: calc(var(--card) / 60);
+  width: var(--card); height: var(--card);
+  background: #ffbf3f; border-radius: 26px; padding: calc(var(--card) / 40);
+  box-shadow: 0 8px 0 rgba(0,0,0,.18);
+}
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  font-family: inherit; font-weight: bold; color: #333;
+  font-size: calc(var(--card) / var(--n) * .42);
+  background: #fff; border: 0; border-radius: 18%; cursor: pointer; padding: 0;
+}
+.cell.free { font-size: calc(var(--card) / var(--n) * .5); cursor: default; }
+.cell.marked { color: #fff; background: var(--chip); animation: pop .3s ease-out; }
+.cell.marked::after { /* little star stamp */
+  content: "⭐"; position: absolute; right: 6%; top: 4%;
+  font-size: calc(var(--card) / var(--n) * .2);
+}
+.cell.free.marked { background: #ff7eb6; }
+.cell.free.marked::after { content: ""; }
+.cell.wrong { animation: shake .35s; }
+.cell.hint { animation: glow .8s infinite alternate; }
+.cell.win { animation: win .5s ease-in-out infinite alternate; box-shadow: 0 0 0 5px #fff, 0 0 24px 8px #fff7a8; z-index: 1; }
+
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes glow { to { box-shadow: 0 0 0 6px #ff9d00, 0 0 22px 6px #ffd76a; transform: scale(1.06); } }
+@keyframes win { to { transform: scale(1.1) rotate(-3deg); } }
+
+/* ---------- BINGO! banner ---------- */
+#banner {
+  position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center;
+  font-size: min(22vw, 26vh); font-weight: bold; color: #fff; pointer-events: none;
+  text-shadow: 0 6px 0 #ff5d8f, 0 12px 0 rgba(0,0,0,.2);
+}
+#banner.show { display: flex; animation: zoom .6s ease-out; }
+@keyframes zoom { from { transform: scale(.2) rotate(-20deg); } to { transform: scale(1); } }
+
+/* ---------- start / results screen ---------- */
+#overlay {
+  position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.5); padding: 70px 12px 12px; overflow-y: auto;
+}
+#overlay.hidden { display: none; }
+#overlay-box {
+  background: #fff; border-radius: 24px; padding: 22px 28px; text-align: center;
+  max-width: 94vw; margin: auto;
+}
+#overlay-box h1 { margin: 0 0 6px; font-size: clamp(30px, 7vw, 56px); }
+#overlay-box p { margin: 0 0 14px; font-size: clamp(18px, 4vw, 26px); }
+.label { font-size: clamp(16px, 3.5vw, 22px); color: #777; margin-bottom: 6px; }
+.picks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+.pick {
+  font-family: inherit; font-size: clamp(20px, 4.5vw, 30px); line-height: 1; padding: 10px 16px;
+  background: #f2f2f2; color: #333; border: 4px solid transparent; border-radius: 18px; cursor: pointer;
+}
+.pick.selected { background: #fff3cf; border-color: #ff9d00; }
+.pick:disabled { opacity: .35; cursor: default; }
+#start {
+  font-size: clamp(22px, 5vw, 36px); padding: 14px 32px; border: 0; border-radius: 18px;
+  background: #ff9d00; color: #fff; cursor: pointer; font-family: inherit;
+}
+#wins-row { margin: 14px 0 0 !important; color: #777; }
+
+/* ---------- celebration ---------- */
+.confetti {
+  position: fixed; top: -10vh; z-index: 7; font-size: clamp(28px, 6vw, 48px);
+  pointer-events: none; animation: fall linear forwards;
+}
+@keyframes fall { to { transform: translateY(120vh) rotate(540deg); } }

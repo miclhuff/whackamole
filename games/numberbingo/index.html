@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Number Bingo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Games">
+  <meta name="theme-color" content="#2ec4b6">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a id="home" class="corner" href="../../" aria-label="Back to all games">🏠</a>
+  <button id="mute" class="corner" aria-label="Sound on or off">🔔</button>
+
+  <div id="caller">
+    <div id="caller-face" aria-hidden="true">🦉</div>
+    <div id="bubble">
+      <span id="call-text">Ready?</span>
+      <button id="say" aria-label="Say the number again">🔊</button>
+    </div>
+  </div>
+
+  <div id="card"></div>
+
+  <div id="banner">BINGO!</div>
+
+  <div id="overlay">
+    <div id="overlay-box">
+      <h1 id="overlay-title">Number Bingo!</h1>
+      <p id="overlay-text">Listen for the number, then find it on your card!</p>
+      <div class="label">Numbers</div>
+      <div id="ranges" class="picks"></div>
+      <div class="label">Card size</div>
+      <div id="sizes" class="picks"></div>
+      <div class="label">Help</div>
+      <div id="helps" class="picks"></div>
+      <button id="start">Let's play!</button>
+      <p id="wins-row">🎉 Bingos: <b id="wins">0</b></p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
