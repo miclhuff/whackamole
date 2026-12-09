@@ -18,4 +18,5 @@ var GAMES = [
   { folder: "dumplingmaker", title: "Dumpling Maker", emoji: "🥟", color: "#e9aff1" },
   { folder: "numberbingo", title: "Number Bingo", emoji: "🔢", color: "#2ec4b6" },
   { folder: "balloongarden", title: "Balloon Garden", emoji: "🎈", color: "#9cddf4" },
+  { folder: "numberdemolition", title: "Number Wrecking Crew", emoji: "🏗️", color: "#ffd183" },
 ];
