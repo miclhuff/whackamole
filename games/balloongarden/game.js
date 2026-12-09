@@ -3,6 +3,9 @@
 
   const limits = [5, 10, 20];
   const problemsPerRound = 6;
+  const instructionPause = 2000;
+  const celebrationTime = 2500;
+  const cheers = ["You got it!", "Great counting!", "Nice work!", "You figured it out!", "Well done!", "You did it!"];
   const colors = [
     ["#ffd48d", "#ffad4a", "#d77527"],
     ["#ffb7cd", "#fa80aa", "#d95382"],
@@ -12,17 +15,20 @@
     ["#fff297", "#f9d855", "#c2911f"]
   ];
 
+  const intro = document.getElementById("intro");
+  const start = document.getElementById("start");
   const game = document.getElementById("game");
   const equation = document.getElementById("equation");
   const instruction = document.getElementById("instruction");
   const readAloud = document.getElementById("read-aloud");
+  const voiceControls = document.getElementById("voice-controls");
+  const voiceToggle = document.getElementById("voice-toggle");
   const progress = document.getElementById("progress");
   const dots = document.getElementById("dots");
   const balloons = document.getElementById("balloons");
   const undo = document.getElementById("reset");
   const answers = document.getElementById("answers");
   const feedback = document.getElementById("feedback");
-  const next = document.getElementById("next");
   const celebration = document.getElementById("celebration");
   const finishedTitle = document.getElementById("finished-title");
   const finishedText = document.getElementById("finished-text");
@@ -36,6 +42,43 @@
   let problemIndex;
   let popped;
   let solved;
+  let voiceEnabled = Boolean(speech);
+  let speaking;
+  let instructionTimer;
+  let advanceTimer;
+
+  function stopNarration() {
+    clearTimeout(instructionTimer);
+    if (speaking) {
+      speaking = null;
+      speech.cancel();
+    }
+  }
+
+  function say(text, onEnd) {
+    if (!voiceEnabled) return;
+    const message = new window.SpeechSynthesisUtterance(text);
+    message.lang = document.documentElement.lang;
+    message.rate = 0.88;
+    message.onend = () => {
+      if (speaking !== message) return;
+      speaking = null;
+      onEnd?.();
+    };
+    message.onerror = () => {
+      if (speaking === message) speaking = null;
+    };
+    speaking = message;
+    speech.speak(message);
+  }
+
+  function narrateProblem() {
+    stopNarration();
+    const { total, remove } = problems[problemIndex];
+    say(`What is ${total} minus ${remove}?`, () => {
+      instructionTimer = setTimeout(() => say(instruction.textContent), instructionPause);
+    });
+  }
 
   function shuffled(items) {
     for (let i = items.length - 1; i > 0; i--) {
@@ -77,13 +120,12 @@
     return shuffled(options);
   }
 
-  function renderProblem(moveFocus) {
-    speech?.cancel();
+  function renderProblem() {
     const { total, remove } = problems[problemIndex];
     popped = [];
     solved = false;
     feedback.textContent = "";
-    next.hidden = true;
+    game.classList.remove("solved");
     progress.textContent = `Problem ${problemIndex + 1} of ${problemsPerRound}`;
     renderDots();
     renderEquation(total, remove, "?");
@@ -117,7 +159,8 @@
       return button;
     }));
     updateControls();
-    if (moveFocus) equation.focus();
+    equation.focus();
+    narrateProblem();
   }
 
   function renderEquation(total, remove, result) {
@@ -146,7 +189,7 @@
     }
     for (const answer of answers.children) answer.disabled = solved || toPop > 0;
     undo.disabled = solved || popped.length === 0;
-    readAloud.disabled = solved;
+    readAloud.disabled = solved || !voiceEnabled;
 
     if (!solved) {
       const prompt = toPop === 1 ? "balloon" : "balloons";
@@ -162,7 +205,6 @@
     button.classList.add("popped");
     popped.push(button);
     updateControls();
-    if (popped.length === problems[problemIndex].remove) speech?.cancel();
     if (moveFocus) {
       const available = balloons.querySelector(".balloon:not(:disabled)") || answers.firstElementChild;
       available.focus();
@@ -175,37 +217,39 @@
     for (const answer of answers.children) answer.classList.remove("incorrect");
     if (value !== result) {
       button.classList.add("incorrect");
-      feedback.textContent = "Try again. Count the balloons still in the garden.";
+      feedback.textContent = "Keep going! Count the balloons you can still see.";
       return;
     }
 
     solved = true;
-    speech?.cancel();
+    stopNarration();
+    const cheer = cheers[problemIndex];
+    game.classList.add("solved");
     button.classList.add("correct");
     renderEquation(total, remove, result);
-    instruction.textContent = "You got it!";
+    instruction.textContent = `⭐ ${cheer}`;
     feedback.textContent = `${result} ${result === 1 ? "balloon" : "balloons"} left.`;
     renderDots();
     updateControls();
-    next.textContent = problemIndex + 1 === problemsPerRound ? "Finish round" : "Next problem";
-    next.hidden = false;
-    next.focus();
+    say(cheer);
+    advanceTimer = setTimeout(advanceProblem, celebrationTime);
   }
 
-  function startRound(newLevel, moveFocus = true) {
+  function startRound(newLevel) {
+    clearTimeout(advanceTimer);
     level = newLevel;
     problems = makeRound();
     problemIndex = 0;
     for (const [index, button] of levelButtons.entries()) {
       button.setAttribute("aria-pressed", index === level);
     }
+    intro.hidden = true;
     celebration.hidden = true;
     game.hidden = false;
-    renderProblem(moveFocus);
+    renderProblem();
   }
 
   undo.addEventListener("click", () => {
-    speech?.cancel();
     const balloon = popped.pop();
     balloon.classList.remove("popped");
     feedback.textContent = "";
@@ -214,44 +258,43 @@
     balloon.focus();
   });
 
-  next.addEventListener("click", () => {
+  function advanceProblem() {
     problemIndex++;
     if (problemIndex < problemsPerRound) {
-      renderProblem(true);
+      renderProblem();
       return;
     }
 
+    stopNarration();
     game.hidden = true;
     celebration.hidden = false;
     finishedText.textContent = `You solved ${problemsPerRound} problems with numbers up to ${limits[level]}.`;
     harder.hidden = level + 1 === limits.length;
     if (!harder.hidden) harder.textContent = `Try up to ${limits[level + 1]}`;
     finishedTitle.focus();
-  });
+  }
 
+  start.addEventListener("click", () => startRound(0));
   for (const button of levelButtons) {
     button.addEventListener("click", () => {
       const selected = Number(button.dataset.level);
-      if (selected !== level) startRound(selected);
+      if (!intro.hidden || selected !== level) startRound(selected);
     });
   }
   again.addEventListener("click", () => startRound(level));
   harder.addEventListener("click", () => startRound(level + 1));
 
   if (speech) {
-    readAloud.hidden = false;
-    readAloud.addEventListener("click", () => {
-      const { total, remove } = problems[problemIndex];
-      const message = new window.SpeechSynthesisUtterance(
-        `What is ${total} minus ${remove}? ${instruction.textContent}`
-      );
-      message.lang = document.documentElement.lang;
-      message.rate = 0.88;
-      speech.cancel();
-      speech.speak(message);
+    voiceControls.hidden = false;
+    readAloud.addEventListener("click", narrateProblem);
+    voiceToggle.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggle.setAttribute("aria-pressed", voiceEnabled);
+      voiceToggle.textContent = voiceEnabled ? "Voice on" : "Voice off";
+      updateControls();
+      if (!voiceEnabled) stopNarration();
+      else if (!solved) narrateProblem();
     });
-    window.addEventListener("pagehide", () => speech.cancel());
+    window.addEventListener("pagehide", stopNarration);
   }
-
-  startRound(0, false);
 })();

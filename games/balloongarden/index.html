@@ -136,9 +136,9 @@
     }
     .equation span { color: #775599; }
     .instruction { min-height: 1.5em; font-size: clamp(.96rem, 3.3vw, 1.2rem); }
+    .voice-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .read-aloud {
       min-height: 44px;
-      margin-top: 6px;
       padding: 0 12px;
       border: 1px solid #c6dce8;
       border-radius: 12px;
@@ -241,7 +241,9 @@
     .answer:hover:not(:disabled) { background: #eaf7ff; }
     .answer:disabled { cursor: default; color: #637385; background: #f4f8fa; box-shadow: none; }
     .answer.incorrect { border-color: #efbcab; color: #803a31; background: #fff0ec; }
-    .answer.correct { border-color: #86cdb0; color: #1f604e; background: #d5f6e6; }
+    .answer.correct { border-color: #86cdb0; color: #1f604e; background: #d5f6e6; animation: celebrate .35s ease-out; }
+    @keyframes celebrate { 50% { transform: scale(1.12); } }
+    .game.solved .instruction { color: #1f604e; font-weight: 850; }
     .feedback { color: #486175; min-height: 1.3em; font-size: .92rem; }
     .reset { border: 0; min-height: 44px; padding: 0 10px; background: none; text-decoration: underline; text-underline-offset: 3px; font-size: .91rem; }
     .reset:disabled { visibility: hidden; }
@@ -261,6 +263,7 @@
       .balloon-body { transition: none; }
       .balloon.popped .balloon-body { animation: none; visibility: hidden; }
       .balloon.popped::after { animation: none; display: none; }
+      .answer.correct { animation: none; }
     }
   </style>
 </head>
@@ -288,7 +291,12 @@
       <p>Pop balloons and see how many are left!</p>
     </header>
 
-    <section id="game" class="game" aria-label="Subtraction game">
+    <section id="intro" class="game celebration" aria-label="Start game">
+      <div class="celebration-art" aria-hidden="true">🎈</div>
+      <button id="start" class="primary" type="button">Start playing</button>
+    </section>
+
+    <section id="game" class="game" aria-label="Subtraction game" hidden>
       <div class="prompt">
         <div class="progress">
           <span id="progress"></span>
@@ -296,9 +304,10 @@
         </div>
         <h2 id="equation" class="equation" tabindex="-1"></h2>
         <p id="instruction" class="instruction" aria-live="polite"></p>
-        <button id="read-aloud" class="read-aloud" type="button" hidden>
-          <span aria-hidden="true">🔊</span> Read aloud
-        </button>
+        <div id="voice-controls" class="voice-controls" hidden>
+          <button id="read-aloud" class="read-aloud" type="button">Read again</button>
+          <button id="voice-toggle" class="read-aloud" type="button" aria-label="Voice narration" aria-pressed="true">Voice on</button>
+        </div>
       </div>
       <div class="field">
         <div id="balloons" class="balloons" role="group" aria-label="Balloons to pop"></div>
@@ -309,7 +318,6 @@
       <div class="response">
         <div id="answers" class="answers" role="group" aria-label="How many balloons are left?"></div>
         <p id="feedback" class="feedback" role="status"></p>
-        <button id="next" class="primary" type="button" hidden>Next problem</button>
       </div>
     </section>
 
